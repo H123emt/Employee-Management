@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Star } from 'lucide-react';
 import { performanceApi } from '../../api/performanceApi';
-import { fetchEmployees } from '../../features/employees/employeeSlice';
+import { fetchEmployees } from '../../redux/employees/employeeSlice';
 import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
 import EmptyState from '../../components/common/EmptyState';

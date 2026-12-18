@@ -14,7 +14,7 @@ const getCookieOptions = () => ({
 export const login = async (req, res, next) => {
   try {
     const { user, token } = await authService.loginUser(req.body);
-    res.cookie('peoplehub_token', token, getCookieOptions());
+    res.cookie('ems_token', token, getCookieOptions());
     await logAudit({ actor: user._id, action: 'USER_LOGIN', module: 'Auth', targetId: user._id, req });
     return sendSuccess(res, 200, 'Login successful', { user });
   } catch (err) {
@@ -27,7 +27,7 @@ export const logout = async (req, res, next) => {
     if (req.user) {
       await logAudit({ actor: req.user._id, action: 'USER_LOGOUT', module: 'Auth', targetId: req.user._id, req });
     }
-    res.clearCookie('peoplehub_token', {
+    res.clearCookie('ems_token', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Search, Trash2, Edit, Upload, FileText } from 'lucide-react';
-import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee } from '../../features/employees/employeeSlice';
-import { fetchDepartments, fetchDesignations } from '../../features/departments/departmentSlice';
+import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee } from '../../redux/employees/employeeSlice';
+import { fetchDepartments, fetchDesignations } from '../../redux/departments/departmentSlice';
 import { employeeApi } from '../../api/employeeApi';
 import { getFileUrl } from '../../api/api';
 import Modal from '../../components/common/Modal';

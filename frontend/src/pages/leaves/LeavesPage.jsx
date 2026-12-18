@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Check, X, Calendar, Trash2 } from 'lucide-react';
-import { fetchLeaveRequests, fetchLeaveBalance, fetchHolidays } from '../../features/leaves/leaveSlice';
-import { fetchEmployees } from '../../features/employees/employeeSlice';
+import { fetchLeaveRequests, fetchLeaveBalance, fetchHolidays } from '../../redux/leaves/leaveSlice';
+import { fetchEmployees } from '../../redux/employees/employeeSlice';
 import { leaveApi } from '../../api/leaveApi';
 import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';

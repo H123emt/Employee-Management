@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Download, Play, DollarSign, CheckCircle2, Plus } from 'lucide-react';
-import { fetchPayrolls, fetchSalaryStructures } from '../../features/payroll/payrollSlice';
-import { fetchEmployees } from '../../features/employees/employeeSlice';
+import { fetchPayrolls, fetchSalaryStructures } from '../../redux/payroll/payrollSlice';
+import { fetchEmployees } from '../../redux/employees/employeeSlice';
 import { payrollApi } from '../../api/payrollApi';
 import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';

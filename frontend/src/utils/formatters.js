@@ -1,6 +1,7 @@
 export const formatDate = (date) => {
   if (!date) return '—';
-  return new Date(date).toLocaleDateString('en-US', {
+  return new Date(date).toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -9,16 +10,18 @@ export const formatDate = (date) => {
 
 export const formatTime = (date) => {
   if (!date) return '—';
-  return new Date(date).toLocaleTimeString('en-US', {
+  return new Date(date).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: true,
   });
 };
 
 export const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 2,
   }).format(Number(amount || 0));
 };

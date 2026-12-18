@@ -8,7 +8,7 @@ import { ROLES } from '../config/constants.js';
 const seed = async () => {
   await connectDB();
 
-  const email = (process.env.SEED_ADMIN_EMAIL || 'admin@peoplehub.com').toLowerCase();
+  const email = (process.env.SEED_ADMIN_EMAIL || 'admin@gmail.com').toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
 
   if (!password) {

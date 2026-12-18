@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Plus, Trash2, Edit, Building2 } from 'lucide-react';
-import { fetchDepartments, fetchDesignations } from '../../features/departments/departmentSlice';
-import { fetchEmployees } from '../../features/employees/employeeSlice';
+import { fetchDepartments, fetchDesignations } from '../../redux/departments/departmentSlice';
+import { fetchEmployees } from '../../redux/employees/employeeSlice';
 import { departmentApi } from '../../api/departmentApi';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';

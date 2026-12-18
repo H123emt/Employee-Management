@@ -32,7 +32,7 @@ export default function ReportsPage() {
 
   if (loading) return <div className="card h-72 animate-pulse bg-slate-100" />;
 
-  const monthLabel = (m) => new Date(2026, m - 1, 1).toLocaleString('en-US', { month: 'short' });
+  const monthLabel = (m) => new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'short' });
 
   const payrollData = (data?.payrollMonthly || []).map((p) => ({
     month: monthLabel(p._id),

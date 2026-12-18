@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Clock, CheckCircle2, LogOut, Plus } from 'lucide-react';
-import { fetchAttendanceList, fetchTodayAttendance } from '../../features/attendance/attendanceSlice';
-import { fetchEmployees } from '../../features/employees/employeeSlice';
+import { fetchAttendanceList, fetchTodayAttendance } from '../../redux/attendance/attendanceSlice';
+import { fetchEmployees } from '../../redux/employees/employeeSlice';
 import { attendanceApi } from '../../api/attendanceApi';
 import StatusBadge from '../../components/common/StatusBadge';
 import SkeletonLoader from '../../components/common/SkeletonLoader';
@@ -145,7 +145,7 @@ export default function AttendancePage() {
           <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="input-field w-32">
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>
-                {new Date(2026, m - 1, 1).toLocaleString('en-US', { month: 'long' })}
+                {new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'long' })}
               </option>
             ))}
           </select>

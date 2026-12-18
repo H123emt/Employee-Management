@@ -1,5 +1,5 @@
-const DB_KEY = 'ems_demo_db_v2';
-const SESSION_KEY = 'ems_demo_session_v2';
+const DB_KEY = 'ems_demo_db_v5';
+const SESSION_KEY = 'ems_demo_session_v5';
 
 const genId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -8,6 +8,30 @@ const genId = () =>
 
 const createInitialDb = () => {
   const adminId = genId();
+  const hrUserId = genId();
+  const mgrUserId = genId();
+  const emp1UserId = genId();
+
+  const deptEng = genId();
+  const deptHr = genId();
+  const deptSales = genId();
+
+  const desigSwe = genId();
+  const desigHr = genId();
+  const desigSales = genId();
+
+  const empHr = genId();
+  const empMgr = genId();
+  const emp1 = genId();
+
+  const job1 = genId();
+  const cand1 = genId();
+
+  const now = new Date();
+  const curMonth = now.getMonth() + 1;
+  const curYear = now.getFullYear();
+  const todayIso = now.toISOString();
+
   return {
     users: [
       {
@@ -19,33 +43,129 @@ const createInitialDb = () => {
         employee: null,
         isActive: true,
         lastLogin: null,
-        createdAt: new Date().toISOString(),
+        createdAt: todayIso,
+      },
+      {
+        _id: hrUserId,
+        name: 'hr',
+        email: 'hr@gmail.com',
+        password: 'hrpassword@123',
+        role: 'HR Admin',
+        employee: empHr,
+        isActive: true,
+        lastLogin: null,
+        createdAt: todayIso,
+      },
+      {
+        _id: mgrUserId,
+        name: 'manager',
+        email: 'manager@gmail.com',
+        password: 'managerpassword@123',
+        role: 'Department Manager',
+        employee: empMgr,
+        isActive: true,
+        lastLogin: null,
+        createdAt: todayIso,
+      },
+      {
+        _id: emp1UserId,
+        name: 'emp1',
+        email: 'emp1@gmail.com',
+        password: 'emppassword@123',
+        role: 'Employee',
+        employee: emp1,
+        isActive: true,
+        lastLogin: null,
+        createdAt: todayIso,
       },
     ],
-    employees: [],
-    departments: [],
-    designations: [],
-    attendance: [],
-    leaves: [],
-    leaveBalances: [],
-    holidays: [],
-    salaryStructures: [],
-    payrolls: [],
-    jobs: [],
-    candidates: [],
-    interviews: [],
-    reviews: [],
-    notifications: [],
-    auditLogs: [],
+    departments: [
+      { _id: deptEng, name: 'Engineering', code: 'ENG', description: 'Software development', manager: empMgr, isActive: true, createdAt: todayIso },
+      { _id: deptHr, name: 'Human Resources', code: 'HR', description: 'People operations', manager: empHr, isActive: true, createdAt: todayIso },
+      { _id: deptSales, name: 'Sales', code: 'SAL', description: 'Business development', manager: empMgr, isActive: true, createdAt: todayIso },
+    ],
+    designations: [
+      { _id: desigSwe, title: 'Software Engineer', department: deptEng, level: 'Mid', createdAt: todayIso },
+      { _id: desigHr, title: 'HR Executive', department: deptHr, level: 'Mid', createdAt: todayIso },
+      { _id: desigSales, title: 'Sales Executive', department: deptSales, level: 'Senior', createdAt: todayIso },
+    ],
+    employees: [
+      {
+        _id: empHr, employeeId: 'ID-0001', firstName: 'hr', lastName: '', email: 'hr@gmail.com',
+        phone: '', department: deptHr, designation: desigHr, reportingManager: null,
+        joiningDate: todayIso.split('T')[0], employmentType: 'Full-Time', employmentStatus: 'Active',
+        photoUrl: '', documents: [], address: {}, user: hrUserId, createdAt: todayIso,
+      },
+      {
+        _id: empMgr, employeeId: 'ID-0002', firstName: 'manager', lastName: '', email: 'manager@gmail.com',
+        phone: '', department: deptSales, designation: desigSales, reportingManager: null,
+        joiningDate: todayIso.split('T')[0], employmentType: 'Full-Time', employmentStatus: 'Active',
+        photoUrl: '', documents: [], address: {}, user: mgrUserId, createdAt: todayIso,
+      },
+      {
+        _id: emp1, employeeId: 'ID-0003', firstName: 'emp1', lastName: '', email: 'emp1@gmail.com',
+        phone: '', department: deptEng, designation: desigSwe, reportingManager: empMgr,
+        joiningDate: todayIso.split('T')[0], employmentType: 'Full-Time', employmentStatus: 'Active',
+        photoUrl: '', documents: [], address: {}, user: emp1UserId, createdAt: todayIso,
+      },
+    ],
+    attendance: [
+      { _id: genId(), employee: emp1, date: todayIso, checkIn: todayIso, checkOut: null, workingHours: 0, status: 'Present', isLate: false, isEarlyDeparture: false },
+    ],
+    leaves: [
+      { _id: genId(), employee: emp1, leaveType: 'Casual', startDate: todayIso.split('T')[0], endDate: todayIso.split('T')[0], totalDays: 1, reason: 'Personal work', status: 'Pending', createdAt: todayIso },
+    ],
+    leaveBalances: [
+      { _id: genId(), employee: empHr, year: curYear, casual: { total: 12, used: 0 }, sick: { total: 10, used: 0 }, earned: { total: 15, used: 0 } },
+      { _id: genId(), employee: empMgr, year: curYear, casual: { total: 12, used: 0 }, sick: { total: 10, used: 0 }, earned: { total: 15, used: 0 } },
+      { _id: genId(), employee: emp1, year: curYear, casual: { total: 12, used: 0 }, sick: { total: 10, used: 0 }, earned: { total: 15, used: 0 } },
+    ],
+    holidays: [
+      { _id: genId(), name: 'New Year Day', date: `${curYear + 1}-01-01`, type: 'Public', createdAt: todayIso },
+    ],
+    salaryStructures: [
+      { _id: genId(), employee: emp1, basicSalary: 4000, allowances: { housing: 500, transport: 200, medical: 150 }, deductions: { tax: 300, providentFund: 150 }, updatedAt: todayIso },
+    ],
+    payrolls: [
+      { _id: genId(), employee: emp1, month: curMonth, year: curYear, basicSalary: 4000, allowances: { housing: 500, transport: 200, medical: 150 }, totalAllowances: 850, deductions: { tax: 300, providentFund: 150 }, totalDeductions: 450, grossSalary: 4850, netSalary: 4400, status: 'Processed', createdAt: todayIso },
+    ],
+    jobs: [
+      { _id: job1, title: 'Software Engineer', department: deptEng, location: 'Remote', openings: 1, employmentType: 'Full-Time', description: 'Full-stack web development.', status: 'Open', createdAt: todayIso },
+    ],
+    candidates: [
+      { _id: cand1, jobPosting: job1, firstName: 'Candidate', lastName: 'One', email: 'candidate1@gmail.com', experienceYears: 2, resumeUrl: '', status: 'Applied', createdAt: todayIso },
+    ],
+    interviews: [
+      { _id: genId(), candidate: cand1, jobPosting: job1, interviewer: empMgr, scheduledAt: new Date(now.getTime() + 86400000).toISOString(), mode: 'Video', status: 'Scheduled', createdAt: todayIso },
+    ],
+    reviews: [
+      {
+        _id: genId(),
+        employee: emp1,
+        reviewer: empMgr,
+        reviewPeriod: `Q4 ${curYear}`,
+        goals: [{ _id: genId(), title: 'Complete assigned sprint tasks', status: 'In Progress', progress: 60 }],
+        rating: 4,
+        managerFeedback: 'Good progress.',
+        status: 'Submitted',
+        createdAt: todayIso,
+      },
+    ],
+    notifications: [
+      { _id: genId(), title: 'Half-Day Notice', message: 'Office will remain half-day for tomorrow', category: 'Announcement', isAnnouncement: true, isRead: false, createdAt: todayIso },
+    ],
+    auditLogs: [
+      { _id: genId(), actor: adminId, action: 'SYSTEM_INITIALIZED', module: 'Settings', targetId: null, createdAt: todayIso },
+    ],
     settings: {
       _id: genId(),
       companyName: 'Employee Management System',
-      companyEmail: 'hr@ems.local',
+      companyEmail: 'hr@gmail.com',
       workStartTime: '09:00',
       workEndTime: '18:00',
       lateThresholdMinutes: 15,
       defaultLeaveQuotas: { Casual: 12, Sick: 10, Earned: 15 },
-      currency: 'USD',
+      currency: 'INR',
     },
   };
 };
@@ -438,7 +558,7 @@ export const dummyData = async (config) => {
     const nextNum = db.employees.length + 1;
     const emp = {
       _id: genId(),
-      employeeId: `PH-${String(nextNum).padStart(4, '0')}`,
+      employeeId: `ID-${String(nextNum).padStart(4, '0')}`,
       firstName: body.firstName,
       lastName: body.lastName,
       email,
@@ -801,11 +921,11 @@ export const dummyData = async (config) => {
       db.settings.companyName || 'Employee Management System',
       `Monthly Salary Payslip - ${p.month}/${p.year}`,
       `Employee: ${emp?.firstName || ''} ${emp?.lastName || ''} (${emp?.employeeId || ''})`,
-      `Basic Salary: $${p.basicSalary}`,
-      `Total Allowances: $${p.totalAllowances}`,
-      `Gross Salary: $${p.grossSalary}`,
-      `Total Deductions: $${p.totalDeductions}`,
-      `Net Salary Payable: $${p.netSalary}`,
+      `Basic Salary: Rs. ${p.basicSalary}`,
+      `Total Allowances: Rs. ${p.totalAllowances}`,
+      `Gross Salary: Rs. ${p.grossSalary}`,
+      `Total Deductions: Rs. ${p.totalDeductions}`,
+      `Net Salary Payable: Rs. ${p.netSalary}`,
       `Status: ${p.status}`,
     ]);
     return { data: blob, status: 200, statusText: 'OK', headers: {}, config };

@@ -7,14 +7,14 @@ import { AppError } from '../middleware/errorMiddleware.js';
 import { ROLES } from '../config/constants.js';
 
 export const generateEmployeeId = async () => {
-  const last = await Employee.findOne({ employeeId: /^PH-\d+$/ })
+  const last = await Employee.findOne({ employeeId: /^ID-\d+$/ })
     .sort({ employeeId: -1 })
     .select('employeeId')
     .lean();
 
-  if (!last) return 'PH-0001';
+  if (!last) return 'ID-0001';
   const num = parseInt(last.employeeId.split('-')[1], 10) || 0;
-  return `PH-${String(num + 1).padStart(4, '0')}`;
+  return `ID-${String(num + 1).padStart(4, '0')}`;
 };
 
 export const listEmployees = async (user, query, pagination) => {
