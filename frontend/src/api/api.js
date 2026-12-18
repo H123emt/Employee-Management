@@ -2,8 +2,15 @@ import axios from 'axios';
 import { dummyData } from './dummyData';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const isDeployedHost =
+  typeof window !== 'undefined' &&
+  !['localhost', '127.0.0.1'].includes(window.location.hostname);
+const isLocalApiUrl = /localhost|127\.0\.0\.1/.test(BASE_URL);
+
 const IS_DEMO_MODE =
-  import.meta.env.VITE_DEMO_MODE === 'true' || !import.meta.env.VITE_API_BASE_URL;
+  import.meta.env.VITE_DEMO_MODE === 'true' ||
+  !import.meta.env.VITE_API_BASE_URL ||
+  (isDeployedHost && isLocalApiUrl);
 
 const api = axios.create({
   baseURL: BASE_URL,
