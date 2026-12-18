@@ -34,7 +34,6 @@ A full-stack Human Resource and Employee Management System built with the MERN s
 # Backend
 cd backend
 npm install
-npm run seed
 npm run dev
 
 # Frontend
