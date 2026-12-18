@@ -1,5 +1,5 @@
-const DB_KEY = 'ems_demo_db_v1';
-const SESSION_KEY = 'ems_demo_session_v1';
+const DB_KEY = 'ems_demo_db_v2';
+const SESSION_KEY = 'ems_demo_session_v2';
 
 const genId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -13,8 +13,8 @@ const createInitialDb = () => {
       {
         _id: adminId,
         name: 'Super Admin',
-        email: 'admin@peoplehub.com',
-        password: 'Admin@12345',
+        email: 'admin@gmail.com',
+        password: 'admin@123',
         role: 'Super Admin',
         employee: null,
         isActive: true,
@@ -219,7 +219,7 @@ startxref
   return new Blob([pdf], { type: 'application/pdf' });
 };
 
-export const mockAdapter = async (config) => {
+export const dummyData = async (config) => {
   const db = loadDb();
   const method = (config.method || 'get').toUpperCase();
   const rawUrl = config.url || '';

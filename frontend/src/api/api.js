@@ -1,8 +1,9 @@
 import axios from 'axios';
-import { mockAdapter } from './mockAdapter';
+import { dummyData } from './dummyData';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
-const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+const IS_DEMO_MODE =
+  import.meta.env.VITE_DEMO_MODE === 'true' || !import.meta.env.VITE_API_BASE_URL;
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -10,7 +11,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  ...(IS_DEMO_MODE ? { adapter: mockAdapter } : {}),
+  ...(IS_DEMO_MODE ? { adapter: dummyData } : {}),
 });
 
 let onUnauthorizedCallback = null;
