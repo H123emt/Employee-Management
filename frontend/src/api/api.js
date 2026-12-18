@@ -1,6 +1,8 @@
 import axios from 'axios';
+import { mockAdapter } from './mockAdapter';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const IS_DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -8,6 +10,7 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  ...(IS_DEMO_MODE ? { adapter: mockAdapter } : {}),
 });
 
 let onUnauthorizedCallback = null;
@@ -35,7 +38,7 @@ api.interceptors.response.use(
 
 export const getFileUrl = (relativePath) => {
   if (!relativePath) return '';
-  if (relativePath.startsWith('http')) return relativePath;
+  if (relativePath.startsWith('http') || relativePath.startsWith('data:')) return relativePath;
   const root = BASE_URL.replace(/\/api\/?$/, '');
   return `${root}${relativePath}`;
 };
