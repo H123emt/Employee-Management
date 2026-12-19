@@ -44,24 +44,6 @@ const createDefaultRoles = (todayIso) => [
     isActive: true,
     createdAt: todayIso,
   },
-  {
-    _id: genId(),
-    name: 'Recruiter',
-    description: 'Manage job postings, candidates, and interview scheduling',
-    permissions: ['dashboard.view', 'profile.view', 'employees.view', 'recruitment.view', 'recruitment.manage'],
-    isSystem: false,
-    isActive: true,
-    createdAt: todayIso,
-  },
-  {
-    _id: genId(),
-    name: 'Payroll Officer',
-    description: 'Manage salary structures, monthly payroll generation, and reports',
-    permissions: ['dashboard.view', 'profile.view', 'payroll.view', 'payroll.manage', 'attendance.view', 'reports.view'],
-    isSystem: false,
-    isActive: true,
-    createdAt: todayIso,
-  },
 ];
 
 const genId = () =>
