@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Plus, Search, Trash2, Edit, Upload, FileText } from 'lucide-react';
+import { Plus, Search, Trash2, Edit, Upload, FileText, Eye, EyeOff } from 'lucide-react';
 import { fetchEmployees, createEmployee, updateEmployee, deleteEmployee } from '../../redux/employees/employeeSlice';
 import { fetchDepartments, fetchDesignations } from '../../redux/departments/departmentSlice';
 import { employeeApi } from '../../api/employeeApi';
+import { roleApi } from '../../api/roleApi';
 import { getFileUrl } from '../../api/api';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
@@ -28,6 +29,15 @@ const INITIAL_FORM = {
   createAccount: true,
   password: '',
   role: 'Employee',
+  bankDetails: {
+    bankName: '',
+    accountHolderName: '',
+    accountNumber: '',
+    ifscCode: '',
+    branchName: '',
+  },
+  systemNumber: '',
+  systemPassword: '',
 };
 
 export default function EmployeesPage() {
@@ -48,6 +58,9 @@ export default function EmployeesPage() {
   const [docModalEmp, setDocModalEmp] = useState(null);
   const [docTitle, setDocTitle] = useState('');
   const [docFile, setDocFile] = useState(null);
+  const [showSystemPassword, setShowSystemPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [availableRoles, setAvailableRoles] = useState(['Employee', 'Department Manager', 'HR Admin']);
 
   const canManage = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.HR_ADMIN;
 
@@ -58,11 +71,24 @@ export default function EmployeesPage() {
   useEffect(() => {
     dispatch(fetchDepartments({}));
     dispatch(fetchDesignations({}));
-  }, [dispatch]);
+    if (canManage) {
+      roleApi
+        .list()
+        .then((res) => {
+          const list = (res.data.data || [])
+            .filter((r) => r.isActive !== false && (user?.role === ROLES.SUPER_ADMIN || r.name !== ROLES.SUPER_ADMIN))
+            .map((r) => r.name);
+          if (list.length > 0) setAvailableRoles(list);
+        })
+        .catch(() => {});
+    }
+  }, [dispatch, canManage, user?.role]);
 
   const openCreate = () => {
     setEditingEmp(null);
     setForm(INITIAL_FORM);
+    setShowSystemPassword(false);
+    setShowLoginPassword(false);
     setModalOpen(true);
   };
 
@@ -78,10 +104,21 @@ export default function EmployeesPage() {
       employmentType: emp.employmentType || 'Full-Time',
       employmentStatus: emp.employmentStatus || 'Active',
       joiningDate: emp.joiningDate ? emp.joiningDate.split('T')[0] : '',
-      createAccount: false,
-      password: '',
+      createAccount: !emp.user,
+      password: emp.accountPassword || '',
       role: emp.user?.role || 'Employee',
+      bankDetails: {
+        bankName: emp.bankDetails?.bankName || '',
+        accountHolderName: emp.bankDetails?.accountHolderName || '',
+        accountNumber: emp.bankDetails?.accountNumber || '',
+        ifscCode: emp.bankDetails?.ifscCode || '',
+        branchName: emp.bankDetails?.branchName || '',
+      },
+      systemNumber: emp.systemNumber || '',
+      systemPassword: emp.systemPassword || '',
     });
+    setShowSystemPassword(false);
+    setShowLoginPassword(false);
     setModalOpen(true);
   };
 
@@ -390,8 +427,127 @@ export default function EmployeesPage() {
             </select>
           </div>
 
-          {!editingEmp && (
-            <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+          {/* Bank Details */}
+          <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Bank Details</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Bank Name</label>
+                <input
+                  type="text"
+                  placeholder="e.g. HDFC Bank"
+                  value={form.bankDetails.bankName}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bankDetails: { ...form.bankDetails, bankName: e.target.value },
+                    })
+                  }
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Account Holder Name</label>
+                <input
+                  type="text"
+                  placeholder="Name as per bank account"
+                  value={form.bankDetails.accountHolderName}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bankDetails: { ...form.bankDetails, accountHolderName: e.target.value },
+                    })
+                  }
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Account Number</label>
+                <input
+                  type="text"
+                  placeholder="Bank account number"
+                  value={form.bankDetails.accountNumber}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bankDetails: { ...form.bankDetails, accountNumber: e.target.value },
+                    })
+                  }
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">IFSC / Routing Code</label>
+                <input
+                  type="text"
+                  placeholder="e.g. HDFC0001234"
+                  value={form.bankDetails.ifscCode}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bankDetails: { ...form.bankDetails, ifscCode: e.target.value.toUpperCase() },
+                    })
+                  }
+                  className="input-field"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Branch Name</label>
+                <input
+                  type="text"
+                  placeholder="Branch location"
+                  value={form.bankDetails.branchName}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      bankDetails: { ...form.bankDetails, branchName: e.target.value },
+                    })
+                  }
+                  className="input-field"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* System Credentials */}
+          <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">System Credentials</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">System Number</label>
+                <input
+                  type="text"
+                  placeholder="e.g. SYS-001"
+                  value={form.systemNumber}
+                  onChange={(e) => setForm({ ...form, systemNumber: e.target.value })}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">System Password</label>
+                <div className="relative">
+                  <input
+                    type={showSystemPassword ? 'text' : 'password'}
+                    placeholder="System login password"
+                    value={form.systemPassword}
+                    onChange={(e) => setForm({ ...form, systemPassword: e.target.value })}
+                    className="input-field pr-9"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSystemPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                    title={showSystemPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showSystemPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
+            {(!editingEmp || !editingEmp.user) ? (
               <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
                 <input
                   type="checkbox"
@@ -400,32 +556,50 @@ export default function EmployeesPage() {
                 />
                 Create login account for this employee
               </label>
-              {form.createAccount && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            ) : (
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Login Account & Password (HR / Super Admin)
+              </p>
+            )}
+            {(editingEmp?.user || form.createAccount) && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="relative">
                   <input
-                    type="password"
-                    required
+                    type={showLoginPassword ? 'text' : 'password'}
+                    required={!editingEmp?.user && form.createAccount}
                     minLength={8}
-                    placeholder="Initial password (min 8 chars)"
+                    placeholder={
+                      editingEmp?.user
+                        ? 'Login password (min 8 chars to update)'
+                        : 'Initial password (min 8 chars)'
+                    }
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="input-field"
+                    className="input-field pr-9"
                   />
-                  <select
-                    value={form.role}
-                    onChange={(e) => setForm({ ...form, role: e.target.value })}
-                    className="input-field"
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
+                    title={showLoginPassword ? 'Hide password' : 'Show password'}
                   >
-                    {['Employee', 'Department Manager', 'HR Admin'].map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
+                    {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+                <select
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  className="input-field"
+                >
+                  {availableRoles.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
 
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">

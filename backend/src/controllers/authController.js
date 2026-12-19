@@ -1,5 +1,6 @@
 import * as authService from '../services/authService.js';
 import User from '../models/User.js';
+import Employee from '../models/Employee.js';
 import { sendSuccess, getPagination, buildPaginationMeta } from '../utils/apiResponse.js';
 import { logAudit } from '../utils/auditLogger.js';
 import { AppError } from '../middleware/errorMiddleware.js';
@@ -135,12 +136,19 @@ export const updateUser = async (req, res, next) => {
     Object.assign(user, req.body);
     await user.save();
 
+    if (req.body.password && user.employee) {
+      await Employee.findByIdAndUpdate(user.employee, { accountPassword: req.body.password });
+    }
+
+    const auditDetails = { ...req.body };
+    if (auditDetails.password) auditDetails.password = '[REDACTED]';
+
     await logAudit({
       actor: req.user._id,
       action: 'USER_UPDATED',
       module: 'Users',
       targetId: user._id,
-      details: req.body,
+      details: auditDetails,
       req,
     });
 

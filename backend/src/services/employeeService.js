@@ -54,8 +54,17 @@ export const listEmployees = async (user, query, pagination) => {
   const sortField = query.sortBy || 'createdAt';
   const sortOrder = query.sortOrder === 'asc' ? 1 : -1;
 
+  const isManager = user.role === ROLES.DEPARTMENT_MANAGER;
+  const isAdminOrHR = user.role === ROLES.SUPER_ADMIN || user.role === ROLES.HR_ADMIN;
+  const selectFields = isManager
+    ? '-bankDetails -systemNumber -systemPassword -accountPassword'
+    : !isAdminOrHR
+    ? '-accountPassword'
+    : '';
+
   const [employees, total] = await Promise.all([
     Employee.find(filter)
+      .select(selectFields)
       .populate('department', 'name code')
       .populate('designation', 'title level')
       .populate('reportingManager', 'employeeId firstName lastName')
@@ -78,8 +87,13 @@ export const getEmployeeById = async (user, id) => {
 
   if (!emp) throw new AppError('Employee not found', 404);
 
-  if (user.role === ROLES.EMPLOYEE && String(emp._id) !== String(user.employee?._id)) {
-    throw new AppError('Access denied', 403);
+  if (user.role === ROLES.EMPLOYEE) {
+    if (String(emp._id) !== String(user.employee?._id)) {
+      throw new AppError('Access denied', 403);
+    }
+    const sanitized = emp.toObject();
+    delete sanitized.accountPassword;
+    return sanitized;
   }
 
   if (user.role === ROLES.DEPARTMENT_MANAGER) {
@@ -89,6 +103,14 @@ export const getEmployeeById = async (user, id) => {
     if (!isSelf && !isDirectReport && !isDeptManager) {
       throw new AppError('Access denied. Employee is outside your department.', 403);
     }
+    const sanitized = emp.toObject();
+    delete sanitized.accountPassword;
+    if (!isSelf) {
+      delete sanitized.bankDetails;
+      delete sanitized.systemNumber;
+      delete sanitized.systemPassword;
+    }
+    return sanitized;
   }
 
   return emp;
@@ -136,6 +158,7 @@ export const createEmployee = async (payload) => {
         employee: employee._id,
       });
       employee.user = user._id;
+      employee.accountPassword = payload.password;
       await employee.save();
     }
   }
@@ -147,24 +170,63 @@ export const createEmployee = async (payload) => {
 };
 
 export const updateEmployee = async (user, id, payload) => {
+  if (![ROLES.SUPER_ADMIN, ROLES.HR_ADMIN].includes(user.role)) {
+    throw new AppError('Only HR Admin or Super Admin can modify employee records', 403);
+  }
+
   const emp = await Employee.findById(id);
   if (!emp) throw new AppError('Employee not found', 404);
 
-  if (user.role === ROLES.EMPLOYEE) {
-    if (String(emp._id) !== String(user.employee?._id)) {
-      throw new AppError('Access denied', 403);
+  const fields = { ...payload };
+  const newLoginPassword = fields.password;
+  const requestedRole = fields.role;
+  const createAccount = fields.createAccount;
+  delete fields.password;
+  delete fields.role;
+  delete fields.createAccount;
+
+  if (fields.department === '') fields.department = null;
+  if (fields.designation === '') fields.designation = null;
+  if (fields.reportingManager === '') fields.reportingManager = null;
+  Object.assign(emp, fields);
+
+  if (emp.user) {
+    const linkedUser = await User.findById(emp.user).select('+password');
+    if (linkedUser) {
+      let userChanged = false;
+      if (newLoginPassword && newLoginPassword.trim().length > 0) {
+        if (newLoginPassword.trim().length < 8) {
+          throw new AppError('Login password must be at least 8 characters', 400);
+        }
+        linkedUser.password = newLoginPassword;
+        emp.accountPassword = newLoginPassword;
+        userChanged = true;
+      }
+      if (requestedRole && linkedUser.role !== requestedRole) {
+        linkedUser.role = requestedRole;
+        userChanged = true;
+      }
+      if (userChanged) {
+        await linkedUser.save();
+      }
     }
-    // Employees can only update personal contact fields
-    const allowedSelfFields = ['phone', 'address', 'emergencyContact'];
-    for (const key of allowedSelfFields) {
-      if (payload[key] !== undefined) emp[key] = payload[key];
+  } else if (createAccount && newLoginPassword && newLoginPassword.trim().length > 0) {
+    if (newLoginPassword.trim().length < 8) {
+      throw new AppError('Login password must be at least 8 characters', 400);
     }
-  } else {
-    const fields = { ...payload };
-    if (fields.department === '') fields.department = null;
-    if (fields.designation === '') fields.designation = null;
-    if (fields.reportingManager === '') fields.reportingManager = null;
-    Object.assign(emp, fields);
+    const userExists = await User.findOne({ email: emp.email.toLowerCase() });
+    if (userExists) {
+      throw new AppError('A user account with this email already exists', 409);
+    }
+    const newUser = await User.create({
+      name: `${emp.firstName} ${emp.lastName}`,
+      email: emp.email.toLowerCase(),
+      password: newLoginPassword,
+      role: requestedRole || ROLES.EMPLOYEE,
+      employee: emp._id,
+    });
+    emp.user = newUser._id;
+    emp.accountPassword = newLoginPassword;
   }
 
   await emp.save();
@@ -172,7 +234,8 @@ export const updateEmployee = async (user, id, payload) => {
   return Employee.findById(emp._id)
     .populate('department', 'name code')
     .populate('designation', 'title level')
-    .populate('reportingManager', 'employeeId firstName lastName');
+    .populate('reportingManager', 'employeeId firstName lastName')
+    .populate('user', 'role isActive lastLogin');
 };
 
 export const deleteEmployee = async (id) => {

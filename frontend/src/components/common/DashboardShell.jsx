@@ -6,7 +6,7 @@ import { Menu, X, Bell, LogOut, ChevronDown, ShieldCheck } from 'lucide-react';
 import { logoutUser } from '../../redux/auth/authSlice';
 import { fetchNotifications } from '../../redux/notifications/notificationSlice';
 import { notificationApi } from '../../api/notificationApi';
-import { NAV_ITEMS_BY_ROLE } from '../../auth/authHelper';
+import { getNavItemsForUser } from '../../auth/authHelper';
 import { getInitials, formatDate } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
@@ -20,7 +20,7 @@ export default function DashboardShell({ accentLabel }) {
   const { user } = useSelector((state) => state.auth);
   const { items: notifications, unreadCount } = useSelector((state) => state.notifications);
 
-  const navItems = NAV_ITEMS_BY_ROLE[user?.role] || [];
+  const navItems = getNavItemsForUser(user);
 
   useEffect(() => {
     dispatch(fetchNotifications());

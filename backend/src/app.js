@@ -15,6 +15,7 @@ import recruitmentRoutes from './routes/recruitmentRoutes.js';
 import performanceRoutes from './routes/performanceRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
+import roleRoutes from './routes/roleRoutes.js';
 import { errorHandler, notFound } from './middleware/errorMiddleware.js';
 
 const app = express();
@@ -60,6 +61,7 @@ app.use('/api/recruitment', recruitmentRoutes);
 app.use('/api/performance', performanceRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/roles', roleRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

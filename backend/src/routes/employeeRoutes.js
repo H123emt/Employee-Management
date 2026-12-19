@@ -13,10 +13,10 @@ router.get('/', employeeController.getEmployees);
 router.get('/:id', employeeController.getEmployee);
 
 router.post('/', authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), employeeController.createEmployee);
-router.put('/:id', employeeController.updateEmployee);
+router.put('/:id', authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), employeeController.updateEmployee);
 router.delete('/:id', authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), employeeController.deleteEmployee);
 
-router.post('/:id/photo', uploadPhoto.single('photo'), employeeController.uploadEmployeePhoto);
+router.post('/:id/photo', authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), uploadPhoto.single('photo'), employeeController.uploadEmployeePhoto);
 router.post(
   '/:id/documents',
   authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN),

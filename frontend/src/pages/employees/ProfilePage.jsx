@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Camera, Mail, Phone, Building2, Briefcase, Calendar } from 'lucide-react';
+import { Camera, Mail, Phone, Building2, Briefcase, Calendar, Landmark, Monitor, Eye, EyeOff, Lock } from 'lucide-react';
 import { employeeApi } from '../../api/employeeApi';
 import { authApi } from '../../api/authApi';
 import { getFileUrl } from '../../api/api';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, getInitials } from '../../utils/formatters';
+import { ROLES } from '../../auth/authHelper';
 import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
@@ -15,6 +16,9 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const [showSystemPassword, setShowSystemPassword] = useState(false);
+
+  const canManage = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.HR_ADMIN;
 
   const loadProfile = async () => {
     try {
@@ -94,7 +98,7 @@ export default function ProfilePage() {
                 {getInitials(user?.name)}
               </div>
             )}
-            {profile && (
+            {profile && canManage && (
               <label className="absolute bottom-0 right-0 cursor-pointer rounded-full bg-white p-1.5 shadow-md border border-slate-200 hover:bg-slate-50">
                 <Camera className="h-4 w-4 text-slate-700" />
                 <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
@@ -131,52 +135,139 @@ export default function ProfilePage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {profile && (
-          <form onSubmit={handleSaveContact} className="card p-6 space-y-4">
-            <h3 className="text-base font-semibold text-slate-900">Contact Information</h3>
+      {profile && !canManage && (
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+          <Lock className="h-4 w-4 shrink-0" />
+          Contact HR Admin or Super Admin to request any changes
+        </div>
+      )}
+
+      {profile && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="card p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <Landmark className="h-4 w-4 text-indigo-600" />
+              <h3 className="text-base font-semibold text-slate-900">Bank Details</h3>
+            </div>
+            <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">Bank Name</dt>
+                <dd className="mt-0.5 text-slate-800">{profile.bankDetails?.bankName || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">Account Holder</dt>
+                <dd className="mt-0.5 text-slate-800">{profile.bankDetails?.accountHolderName || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">Account Number</dt>
+                <dd className="mt-0.5 font-mono text-slate-800">{profile.bankDetails?.accountNumber || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">IFSC / Routing Code</dt>
+                <dd className="mt-0.5 font-mono text-slate-800">{profile.bankDetails?.ifscCode || '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-semibold text-slate-500">Branch Name</dt>
+                <dd className="mt-0.5 text-slate-800">{profile.bankDetails?.branchName || '—'}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="card p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <Monitor className="h-4 w-4 text-indigo-600" />
+              <h3 className="text-base font-semibold text-slate-900">System Credentials</h3>
+            </div>
+            <dl className="space-y-3 text-sm">
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">System Number</dt>
+                <dd className="mt-0.5 font-mono text-slate-800">{profile.systemNumber || '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold text-slate-500">System Password</dt>
+                <dd className="mt-0.5 flex items-center gap-2 font-mono text-slate-800">
+                  <span>
+                    {profile.systemPassword
+                      ? showSystemPassword
+                        ? profile.systemPassword
+                        : '••••••••'
+                      : '—'}
+                  </span>
+                  {profile.systemPassword && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSystemPassword((prev) => !prev)}
+                      className="text-slate-400 hover:text-slate-600"
+                      title={showSystemPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showSystemPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      )}
+
+      {canManage && (
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {profile && (
+            <form onSubmit={handleSaveContact} className="card p-6 space-y-4">
+              <h3 className="text-base font-semibold text-slate-900">Contact Information</h3>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">Phone</label>
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="input-field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-600">City</label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="input-field"
+                />
+              </div>
+              <button type="submit" className="btn-primary">
+                Save Contact Info
+              </button>
+            </form>
+          )}
+
+          <form onSubmit={handleChangePassword} className="card p-6 space-y-4">
+            <h3 className="text-base font-semibold text-slate-900">Security & Password</h3>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Phone</label>
-              <input type="text" value={phone} onChange={(e) => setPhone(e.target.value)} className="input-field" />
+              <label className="mb-1 block text-xs font-semibold text-slate-600">Current Password</label>
+              <input
+                type="password"
+                required
+                value={passwords.currentPassword}
+                onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
+                className="input-field"
+              />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">City</label>
-              <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className="input-field" />
+              <label className="mb-1 block text-xs font-semibold text-slate-600">New Password</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={passwords.newPassword}
+                onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
+                className="input-field"
+              />
             </div>
-            <button type="submit" className="btn-primary">
-              Save Contact Info
+            <button type="submit" className="btn-secondary">
+              Update Password
             </button>
           </form>
-        )}
-
-        <form onSubmit={handleChangePassword} className="card p-6 space-y-4">
-          <h3 className="text-base font-semibold text-slate-900">Security & Password</h3>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Current Password</label>
-            <input
-              type="password"
-              required
-              value={passwords.currentPassword}
-              onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
-              className="input-field"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">New Password</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={passwords.newPassword}
-              onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
-              className="input-field"
-            />
-          </div>
-          <button type="submit" className="btn-secondary">
-            Update Password
-          </button>
-        </form>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

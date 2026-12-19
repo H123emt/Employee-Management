@@ -107,6 +107,28 @@ const employeeSchema = new mongoose.Schema(
       enum: Object.values(EMPLOYMENT_STATUS),
       default: EMPLOYMENT_STATUS.ACTIVE,
     },
+    bankDetails: {
+      bankName: { type: String, trim: true, default: '' },
+      accountHolderName: { type: String, trim: true, default: '' },
+      accountNumber: { type: String, trim: true, default: '' },
+      ifscCode: { type: String, trim: true, uppercase: true, default: '' },
+      branchName: { type: String, trim: true, default: '' },
+    },
+    systemNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    systemPassword: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    accountPassword: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     documents: [documentSchema],
   },
   { timestamps: true }

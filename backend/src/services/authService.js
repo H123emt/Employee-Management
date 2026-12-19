@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Employee from '../models/Employee.js';
+import Role from '../models/Role.js';
+import { DEFAULT_ROLE_PERMISSIONS } from '../config/constants.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 
 export const generateToken = (user) => {
@@ -39,8 +41,10 @@ export const loginUser = async ({ email, password }) => {
   await user.save({ validateBeforeSave: false });
 
   const token = generateToken(user);
+  const roleDoc = await Role.findOne({ name: user.role, isActive: true }).select('permissions').lean();
   const safeUser = user.toObject();
   delete safeUser.password;
+  safeUser.permissions = roleDoc?.permissions || DEFAULT_ROLE_PERMISSIONS[user.role] || [];
 
   return { user: safeUser, token };
 };

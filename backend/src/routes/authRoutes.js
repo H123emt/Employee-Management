@@ -20,11 +20,17 @@ router.post('/logout', authenticate, authController.logout);
 router.get('/me', authenticate, authController.getMe);
 router.post('/forgot-password', validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', validate(resetPasswordSchema), authController.resetPassword);
-router.put('/change-password', authenticate, validate(changePasswordSchema), authController.changePassword);
+router.put(
+  '/change-password',
+  authenticate,
+  authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN),
+  validate(changePasswordSchema),
+  authController.changePassword
+);
 
-// Super Admin user management
-router.get('/users', authenticate, authorize(ROLES.SUPER_ADMIN), authController.listUsers);
-router.post('/users', authenticate, authorize(ROLES.SUPER_ADMIN), validate(createUserSchema), authController.createUser);
-router.put('/users/:id', authenticate, authorize(ROLES.SUPER_ADMIN), validate(updateUserSchema), authController.updateUser);
+// Super Admin & HR Admin user management
+router.get('/users', authenticate, authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), authController.listUsers);
+router.post('/users', authenticate, authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), validate(createUserSchema), authController.createUser);
+router.put('/users/:id', authenticate, authorize(ROLES.SUPER_ADMIN, ROLES.HR_ADMIN), validate(updateUserSchema), authController.updateUser);
 
 export default router;

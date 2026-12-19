@@ -24,6 +24,7 @@ import RecruitmentPage from '../pages/recruitment/RecruitmentPage';
 import PerformancePage from '../pages/performance/PerformancePage';
 import ReportsPage from '../pages/reports/ReportsPage';
 import SettingsPage from '../pages/settings/SettingsPage';
+import RolesPage from '../pages/roles/RolesPage';
 
 function RoleLayoutSelector() {
   const { user } = useSelector((state) => state.auth);
@@ -55,23 +56,27 @@ export default function AppRoutes() {
           <Route path="/payroll" element={<PayrollPage />} />
           <Route path="/performance" element={<PerformancePage />} />
 
-          <Route
-            element={
-              <RoleBasedRoute
-                allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_ADMIN, ROLES.DEPARTMENT_MANAGER]}
-              />
-            }
-          >
+          <Route element={<RoleBasedRoute requiredPermission="employees.view" />}>
             <Route path="/employees" element={<EmployeesPage />} />
+          </Route>
+
+          <Route element={<RoleBasedRoute requiredPermission="recruitment.view" />}>
             <Route path="/recruitment" element={<RecruitmentPage />} />
+          </Route>
+
+          <Route element={<RoleBasedRoute requiredPermission="reports.view" />}>
             <Route path="/reports" element={<ReportsPage />} />
           </Route>
 
-          <Route element={<RoleBasedRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_ADMIN]} />}>
+          <Route element={<RoleBasedRoute requiredPermission="departments.view" />}>
             <Route path="/departments" element={<DepartmentsPage />} />
           </Route>
 
-          <Route element={<RoleBasedRoute allowedRoles={[ROLES.SUPER_ADMIN]} />}>
+          <Route element={<RoleBasedRoute requiredPermission="roles.manage" />}>
+            <Route path="/roles" element={<RolesPage />} />
+          </Route>
+
+          <Route element={<RoleBasedRoute requiredPermission="settings.manage" />}>
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>

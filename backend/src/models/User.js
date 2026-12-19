@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { ALL_ROLES, ROLES } from '../config/constants.js';
+import { ROLES } from '../config/constants.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -26,7 +26,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ALL_ROLES,
+      trim: true,
       default: ROLES.EMPLOYEE,
     },
     employee: {

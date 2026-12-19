@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import Role from '../models/Role.js';
+import { DEFAULT_ROLE_PERMISSIONS } from '../config/constants.js';
 import { sendError } from '../utils/apiResponse.js';
 
 export const authenticate = async (req, res, next) => {
@@ -28,7 +30,11 @@ export const authenticate = async (req, res, next) => {
       return sendError(res, 401, 'Account is inactive or no longer exists.');
     }
 
-    req.user = user;
+    const roleDoc = await Role.findOne({ name: user.role, isActive: true }).select('permissions').lean();
+    const safeUser = user.toObject();
+    safeUser.permissions = roleDoc?.permissions || DEFAULT_ROLE_PERMISSIONS[user.role] || [];
+
+    req.user = safeUser;
     next();
   } catch (error) {
     if (error.name === 'TokenExpiredError') {

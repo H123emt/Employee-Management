@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ALL_ROLES } from '../config/constants.js';
 
 export const loginSchema = z.object({
   email: z.string().email('Valid email is required'),
@@ -24,13 +23,14 @@ export const createUserSchema = z.object({
   name: z.string().min(2, 'Name is required').max(100),
   email: z.string().email('Valid email is required'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  role: z.enum(ALL_ROLES),
+  role: z.string().trim().min(2, 'Role is required').max(50),
   employeeId: z.string().optional().nullable(),
 });
 
 export const updateUserSchema = z.object({
   name: z.string().min(2).max(100).optional(),
-  role: z.enum(ALL_ROLES).optional(),
+  role: z.string().trim().min(2).max(50).optional(),
   isActive: z.boolean().optional(),
   employee: z.string().optional().nullable(),
+  password: z.string().min(8, 'Password must be at least 8 characters').optional(),
 });

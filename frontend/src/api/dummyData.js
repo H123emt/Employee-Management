@@ -1,5 +1,68 @@
+import {
+  ALL_PERMISSIONS,
+  DEFAULT_ROLE_PERMISSIONS,
+  PERMISSIONS_CATALOG,
+} from '../auth/authHelper';
+
 const DB_KEY = 'ems_demo_db_v5';
 const SESSION_KEY = 'ems_demo_session_v5';
+
+const createDefaultRoles = (todayIso) => [
+  {
+    _id: genId(),
+    name: 'Super Admin',
+    description: 'Full system access across all modules and settings',
+    permissions: DEFAULT_ROLE_PERMISSIONS['Super Admin'],
+    isSystem: true,
+    isActive: true,
+    createdAt: todayIso,
+  },
+  {
+    _id: genId(),
+    name: 'HR Admin',
+    description: 'Manage employees, attendance, leaves, payroll, recruitment, and roles',
+    permissions: DEFAULT_ROLE_PERMISSIONS['HR Admin'],
+    isSystem: true,
+    isActive: true,
+    createdAt: todayIso,
+  },
+  {
+    _id: genId(),
+    name: 'Department Manager',
+    description: 'Manage team attendance, leave approvals, and performance reviews',
+    permissions: DEFAULT_ROLE_PERMISSIONS['Department Manager'],
+    isSystem: true,
+    isActive: true,
+    createdAt: todayIso,
+  },
+  {
+    _id: genId(),
+    name: 'Employee',
+    description: 'Self-service access to own profile, attendance, leaves, and payslips',
+    permissions: DEFAULT_ROLE_PERMISSIONS['Employee'],
+    isSystem: true,
+    isActive: true,
+    createdAt: todayIso,
+  },
+  {
+    _id: genId(),
+    name: 'Recruiter',
+    description: 'Manage job postings, candidates, and interview scheduling',
+    permissions: ['dashboard.view', 'profile.view', 'employees.view', 'recruitment.view', 'recruitment.manage'],
+    isSystem: false,
+    isActive: true,
+    createdAt: todayIso,
+  },
+  {
+    _id: genId(),
+    name: 'Payroll Officer',
+    description: 'Manage salary structures, monthly payroll generation, and reports',
+    permissions: ['dashboard.view', 'profile.view', 'payroll.view', 'payroll.manage', 'attendance.view', 'reports.view'],
+    isSystem: false,
+    isActive: true,
+    createdAt: todayIso,
+  },
+];
 
 const genId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
@@ -157,6 +220,7 @@ const createInitialDb = () => {
     auditLogs: [
       { _id: genId(), actor: adminId, action: 'SYSTEM_INITIALIZED', module: 'Settings', targetId: null, createdAt: todayIso },
     ],
+    roles: createDefaultRoles(todayIso),
     settings: {
       _id: genId(),
       companyName: 'Employee Management System',
@@ -178,7 +242,12 @@ const loadDb = () => {
       localStorage.setItem(DB_KEY, JSON.stringify(init));
       return init;
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed.roles) || parsed.roles.length === 0) {
+      parsed.roles = createDefaultRoles(new Date().toISOString());
+      localStorage.setItem(DB_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     const init = createInitialDb();
     localStorage.setItem(DB_KEY, JSON.stringify(init));
@@ -279,6 +348,8 @@ const getSessionUser = (db) => {
   const safe = { ...u };
   delete safe.password;
   safe.employee = u.employee ? populateEmployee(db, u.employee) : null;
+  const roleDoc = (db.roles || []).find((r) => r.name === u.role && r.isActive !== false);
+  safe.permissions = roleDoc?.permissions || DEFAULT_ROLE_PERMISSIONS[u.role] || [];
   return safe;
 };
 
@@ -353,6 +424,16 @@ export const dummyData = async (config) => {
     return true;
   };
 
+  const isAdminOrHR = currentUser && ['Super Admin', 'HR Admin'].includes(currentUser.role);
+  const isManager = currentUser && currentUser.role === 'Department Manager';
+  const myEmpId = currentUser?.employee?._id || null;
+  const getTeamEmpIds = () => {
+    const managedDeptIds = db.departments.filter((d) => d.manager === myEmpId).map((d) => d._id);
+    return db.employees
+      .filter((e) => managedDeptIds.includes(e.department) || e.reportingManager === myEmpId || e._id === myEmpId)
+      .map((e) => e._id);
+  };
+
   // AUTH
   if (method === 'POST' && path === '/auth/login') {
     const email = (body.email || '').toLowerCase();
@@ -399,11 +480,106 @@ export const dummyData = async (config) => {
   if (!requireAuth()) return fail(config, 401, 'Authentication required');
 
   if (method === 'PUT' && path === '/auth/change-password') {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Access denied. Only HR Admin or Super Admin can change passwords.');
+    }
     const u = db.users.find((x) => x._id === currentUser._id);
     if (!u || u.password !== body.currentPassword) return fail(config, 400, 'Current password is incorrect');
     u.password = body.newPassword;
     saveDb(db);
     return ok(config, 200, 'Password updated successfully');
+  }
+
+  // ROLES & PERMISSIONS
+  if (method === 'GET' && path === '/roles/permissions') {
+    return ok(config, 200, 'Permissions catalog fetched', PERMISSIONS_CATALOG);
+  }
+
+  if (method === 'GET' && path === '/roles') {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Access denied. You do not have permission to view roles.');
+    }
+    return ok(config, 200, 'Roles fetched', db.roles || []);
+  }
+
+  if (method === 'POST' && path === '/roles') {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Access denied. Only Super Admin or HR Admin can create roles.');
+    }
+    const name = (body.name || '').trim();
+    if (name.length < 2) return fail(config, 400, 'Role name must be at least 2 characters');
+    if (name.toLowerCase() === 'super admin') {
+      return fail(config, 400, 'Cannot create a duplicate Super Admin role');
+    }
+    if ((db.roles || []).some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+      return fail(config, 409, 'A role with this name already exists');
+    }
+    const validPerms = [...new Set((body.permissions || []).filter((p) => ALL_PERMISSIONS.includes(p)))];
+    if (currentUser.role !== 'Super Admin' && validPerms.includes('settings.manage')) {
+      return fail(config, 403, 'Only Super Admin can grant system settings permission');
+    }
+    const newRole = {
+      _id: genId(),
+      name,
+      description: (body.description || '').trim(),
+      permissions: validPerms,
+      isSystem: false,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    db.roles = [...(db.roles || []), newRole];
+    addAudit(db, currentUser._id, 'ROLE_CREATED', 'Roles', newRole._id);
+    saveDb(db);
+    return ok(config, 201, 'Role created successfully', newRole);
+  }
+
+  if (method === 'PUT' && path.startsWith('/roles/')) {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Access denied. Only Super Admin or HR Admin can update roles.');
+    }
+    const id = path.split('/')[2];
+    const role = (db.roles || []).find((r) => r._id === id);
+    if (!role) return fail(config, 404, 'Role not found');
+    if (role.name === 'Super Admin') {
+      return fail(config, 403, 'Super Admin role permissions cannot be modified');
+    }
+    if (currentUser.role !== 'Super Admin' && role.name === currentUser.role) {
+      return fail(config, 403, 'You cannot modify permissions for your own role');
+    }
+    if (body.name && !role.isSystem) {
+      const trimmed = body.name.trim();
+      if (trimmed.length < 2) return fail(config, 400, 'Role name must be at least 2 characters');
+      role.name = trimmed;
+    }
+    if (body.description !== undefined) {
+      role.description = String(body.description).trim();
+    }
+    if (Array.isArray(body.permissions)) {
+      const validPerms = [...new Set(body.permissions.filter((p) => ALL_PERMISSIONS.includes(p)))];
+      if (currentUser.role !== 'Super Admin' && validPerms.includes('settings.manage')) {
+        return fail(config, 403, 'Only Super Admin can grant system settings permission');
+      }
+      role.permissions = validPerms;
+    }
+    addAudit(db, currentUser._id, 'ROLE_UPDATED', 'Roles', id);
+    saveDb(db);
+    return ok(config, 200, 'Role updated successfully', role);
+  }
+
+  if (method === 'DELETE' && path.startsWith('/roles/')) {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Access denied. Only Super Admin or HR Admin can delete roles.');
+    }
+    const id = path.split('/')[2];
+    const role = (db.roles || []).find((r) => r._id === id);
+    if (!role) return fail(config, 404, 'Role not found');
+    if (role.isSystem) return fail(config, 400, 'System roles cannot be deleted');
+    const assigned = db.users.filter((u) => u.role === role.name).length;
+    if (assigned > 0) return fail(config, 400, `Cannot delete role assigned to ${assigned} user(s)`);
+    db.roles = db.roles.filter((r) => r._id !== id);
+    addAudit(db, currentUser._id, 'ROLE_DELETED', 'Roles', id);
+    saveDb(db);
+    return ok(config, 200, 'Role deleted successfully');
   }
 
   if (method === 'GET' && path === '/auth/users') {
@@ -533,7 +709,16 @@ export const dummyData = async (config) => {
   }
 
   if (method === 'GET' && path === '/employees') {
-    let list = db.employees.map((e) => populateEmployee(db, e._id));
+    let source = db.employees;
+    if (!isAdminOrHR) {
+      if (isManager) {
+        const teamIds = getTeamEmpIds();
+        source = source.filter((e) => teamIds.includes(e._id));
+      } else if (!(currentUser.permissions || []).includes('employees.view')) {
+        source = source.filter((e) => e._id === myEmpId);
+      }
+    }
+    let list = source.map((e) => populateEmployee(db, e._id));
     if (params.department) list = list.filter((e) => e.department?._id === params.department);
     if (params.status) list = list.filter((e) => e.employmentStatus === params.status);
     if (params.search) {
@@ -572,6 +757,10 @@ export const dummyData = async (config) => {
       photoUrl: '',
       documents: [],
       address: {},
+      bankDetails: body.bankDetails || {},
+      systemNumber: body.systemNumber || '',
+      systemPassword: body.systemPassword || '',
+      accountPassword: body.createAccount && body.password ? body.password : '',
       user: null,
       createdAt: new Date().toISOString(),
     };
@@ -600,14 +789,52 @@ export const dummyData = async (config) => {
   }
 
   if (method === 'PUT' && path.startsWith('/employees/')) {
+    if (!['Super Admin', 'HR Admin'].includes(currentUser.role)) {
+      return fail(config, 403, 'Only HR Admin or Super Admin can modify employee records');
+    }
     const id = path.split('/')[2];
     const emp = db.employees.find((e) => e._id === id);
     if (!emp) return fail(config, 404, 'Employee not found');
+    const fields = { ...body };
+    const newPassword = fields.password;
+    const newRole = fields.role;
+    const createAccount = fields.createAccount;
+    delete fields.password;
+    delete fields.role;
+    delete fields.createAccount;
+
     Object.assign(emp, {
-      ...body,
-      department: body.department || null,
-      designation: body.designation || null,
+      ...fields,
+      department: fields.department || null,
+      designation: fields.designation || null,
     });
+
+    if (emp.user) {
+      const linkedUser = db.users.find((u) => u._id === emp.user);
+      if (linkedUser) {
+        if (newPassword && newPassword.trim().length >= 8) {
+          linkedUser.password = newPassword;
+          emp.accountPassword = newPassword;
+        }
+        if (newRole) linkedUser.role = newRole;
+      }
+    } else if (createAccount && newPassword && newPassword.trim().length >= 8) {
+      const userId = genId();
+      db.users.unshift({
+        _id: userId,
+        name: `${emp.firstName} ${emp.lastName}`,
+        email: emp.email.toLowerCase(),
+        password: newPassword,
+        role: newRole || 'Employee',
+        employee: emp._id,
+        isActive: true,
+        lastLogin: null,
+        createdAt: new Date().toISOString(),
+      });
+      emp.user = userId;
+      emp.accountPassword = newPassword;
+    }
+
     addAudit(db, currentUser._id, 'EMPLOYEE_UPDATED', 'Employees', id);
     saveDb(db);
     return ok(config, 200, 'Employee updated successfully', populateEmployee(db, id));
@@ -685,7 +912,16 @@ export const dummyData = async (config) => {
   }
 
   if (method === 'GET' && path === '/attendance') {
-    let list = db.attendance.map((a) => ({
+    let source = db.attendance;
+    if (!isAdminOrHR) {
+      if (isManager) {
+        const teamIds = getTeamEmpIds();
+        source = source.filter((a) => teamIds.includes(a.employee));
+      } else if (!(currentUser.permissions || []).includes('attendance.mark')) {
+        source = source.filter((a) => a.employee === myEmpId);
+      }
+    }
+    let list = source.map((a) => ({
       ...a,
       employee: populateEmployee(db, a.employee),
     }));
@@ -755,7 +991,16 @@ export const dummyData = async (config) => {
   }
 
   if (method === 'GET' && path === '/leaves') {
-    const list = db.leaves.map((l) => ({
+    let source = db.leaves;
+    if (!isAdminOrHR) {
+      if (isManager) {
+        const teamIds = getTeamEmpIds();
+        source = source.filter((l) => teamIds.includes(l.employee));
+      } else if (!(currentUser.permissions || []).includes('leaves.approve')) {
+        source = source.filter((l) => l.employee === myEmpId);
+      }
+    }
+    const list = source.map((l) => ({
       ...l,
       employee: populateEmployee(db, l.employee),
     }));
@@ -829,7 +1074,11 @@ export const dummyData = async (config) => {
 
   // PAYROLL
   if (method === 'GET' && path === '/payroll/structures') {
-    const list = db.salaryStructures.map((s) => ({
+    let source = db.salaryStructures;
+    if (!isAdminOrHR && !(currentUser.permissions || []).includes('payroll.manage')) {
+      source = source.filter((s) => s.employee === myEmpId);
+    }
+    const list = source.map((s) => ({
       ...s,
       employee: populateEmployee(db, s.employee),
     }));
@@ -853,7 +1102,11 @@ export const dummyData = async (config) => {
   }
 
   if (method === 'GET' && path === '/payroll') {
-    const list = db.payrolls.map((p) => ({
+    let source = db.payrolls;
+    if (!isAdminOrHR && !(currentUser.permissions || []).includes('payroll.manage')) {
+      source = source.filter((p) => p.employee === myEmpId);
+    }
+    const list = source.map((p) => ({
       ...p,
       employee: populateEmployee(db, p.employee),
     }));
@@ -916,6 +1169,9 @@ export const dummyData = async (config) => {
     const id = path.split('/')[2];
     const p = db.payrolls.find((x) => x._id === id);
     if (!p) return fail(config, 404, 'Payroll not found');
+    if (!isAdminOrHR && !(currentUser.permissions || []).includes('payroll.manage') && p.employee !== myEmpId) {
+      return fail(config, 403, 'Access denied');
+    }
     const emp = populateEmployee(db, p.employee);
     const blob = buildSimplePdfBlob([
       db.settings.companyName || 'Employee Management System',
@@ -1001,7 +1257,16 @@ export const dummyData = async (config) => {
 
   // PERFORMANCE
   if (method === 'GET' && path === '/performance') {
-    const list = db.reviews.map((r) => ({
+    let source = db.reviews;
+    if (!isAdminOrHR) {
+      if (isManager) {
+        const teamIds = getTeamEmpIds();
+        source = source.filter((r) => teamIds.includes(r.employee));
+      } else if (!(currentUser.permissions || []).includes('performance.manage')) {
+        source = source.filter((r) => r.employee === myEmpId);
+      }
+    }
+    const list = source.map((r) => ({
       ...r,
       employee: populateEmployee(db, r.employee),
       reviewer: populateEmployee(db, r.reviewer),
